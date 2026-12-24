@@ -1,0 +1,48 @@
+"use client";
+
+import { useState } from "react";
+import { deleteService, saveService } from "@/app/(app)/actions";
+import type { Question, QuestionKind, Service } from "@/lib/types";
+import { lengthOf } from "@/lib/when";
+import { ActionButton, SaveForm } from "./save-form";
+
+const KINDS: [QuestionKind, string][] = [["short", "Short answer"], ["long", "Long answer"], ["choice", "Pick one"], ["yesno", "Yes or no"]];
+const LENGTHS = [15, 20, 30, 45, 60, 90, 120, 180, 240];
+
+export default function ServiceForm({ service: s, google }: { service?: Service; google: boolean }) {
+  const [qs, setQs] = useState<Question[]>(s?.questions ?? []);
+  const set = (i: number, patch: Partial<Question>) => setQs(qs.map((q, j) => (j === i ? { ...q, ...patch } : q)));
+  const lengths = s && !LENGTHS.includes(s.minutes) ? [...LENGTHS, s.minutes].sort((a, b) => a - b) : LENGTHS;
+  return (
+    <section className="card pad">
+      <SaveForm action={saveService} label={s ? "Save" : "Add service"}>
+        <input type="hidden" name="id" value={s?.id ?? ""} />
+        <input type="hidden" name="questions" value={JSON.stringify(qs)} />
+        <div className="grid">
+          <label>Service name<input name="name" required maxLength={120} defaultValue={s?.name} /></label>
+          <label>Length<select name="minutes" defaultValue={s?.minutes ?? 30}>{lengths.map((n) => <option key={n} value={n}>{lengthOf(n)}</option>)}</select></label>
+          <label>Where<input name="place" maxLength={200} defaultValue={s?.place ?? "Phone"} /></label>
+          <label>Short description<input name="description" maxLength={300} defaultValue={s?.description} /></label>
+        </div>
+        {google && <label className="c"><input type="checkbox" name="meet" defaultChecked={s?.meet} />Make a Google Meet link for each booking</label>}
+        <div>
+          <h3 style={{ paddingBottom: 8 }}>Questions to ask</h3>
+          {qs.map((q, i) => (
+            <div className="q" key={q.id}>
+              <input aria-label={`Question ${i + 1}`} maxLength={200} value={q.label} onChange={(e) => set(i, { label: e.target.value })} />
+              <select aria-label="Answer type" value={q.kind} onChange={(e) => set(i, { kind: e.target.value as QuestionKind })}>{KINDS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+              <label className="c"><input type="checkbox" checked={q.required} onChange={(e) => set(i, { required: e.target.checked })} />Required</label>
+              <span className="row" style={{ flexWrap: "nowrap", gap: 0 }}>
+                <button type="button" className="btn quiet" aria-label={`Move question ${i + 1} up`} disabled={!i} onClick={() => setQs(qs.map((x, j) => (j === i - 1 ? q : j === i ? qs[i - 1] : x)))}>↑</button>
+                <button type="button" className="btn quiet" onClick={() => setQs(qs.filter((_, j) => j !== i))}>Remove</button>
+              </span>
+              {q.kind === "choice" && <textarea aria-label="Choices, one per line" placeholder="Choices, one per line" value={q.options.join("\n")} onChange={(e) => set(i, { options: e.target.value.split("\n") })} />}
+            </div>
+          ))}
+          <button type="button" className="btn" disabled={qs.length >= 20} onClick={() => setQs([...qs, { id: crypto.randomUUID().slice(0, 8), label: "", kind: "short", required: false, options: [] }])}>Add a question</button>
+        </div>
+      </SaveForm>
+      {s && <div className="row" style={{ justifyContent: "flex-end" }}><ActionButton action={deleteService} id={s.id} label="Delete service" ask={`Delete ${s.name}?`} /></div>}
+    </section>
+  );
+}

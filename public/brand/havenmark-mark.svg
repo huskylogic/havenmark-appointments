@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Havenmark mark</title>
+  <rect width="512" height="512" rx="96" fill="#0F3A6B"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="96,270 256,150 416,270"/>
+    <line x1="160" y1="222" x2="160" y2="440"/>
+    <line x1="352" y1="222" x2="352" y2="440"/>
+    <line x1="160" y1="335" x2="352" y2="335"/>
+  </g>
+  <path fill="#E0922A" d="M350,44 Q350,78 384,78 Q350,78 350,112 Q350,78 316,78 Q350,78 350,44 Z"/>
+</svg>
