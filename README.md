@@ -19,7 +19,7 @@ Accounts can't see each other's data.
 
 1. In Google Cloud, signed in with your Workspace account, make a project and enable the **Google Calendar API**.
 2. Set up the OAuth consent screen with audience **Internal**. That skips Google's review, and works only for people in your Workspace.
-3. Create an OAuth client of type **Web application** with this redirect address: `<APP_URL>/connect/google/callback`
+3. Create an OAuth client of type **Web application** with this redirect address: `https://booking.havenmarksoftware.com/connect/google/callback`
 4. Put the client ID and secret in Vercel and redeploy. Then use **Settings > Connect Google Calendar**.
 
 Before customers outside your Workspace can connect, the audience has to be **External** and the app has to pass Google's verification.
