@@ -34,7 +34,7 @@ export default async function ManagePage({ params, searchParams }: { params: Pro
           <div className="f stack">
             <h2>{b.status === "cancelled" ? "This appointment is cancelled" : open ? `You're booked, ${b.name.split(" ")[0]}` : "This appointment has passed"}</h2>
             <p>{b.service_name}<br /><strong>{whenOf(b.starts_at, b.visitor_tz)}</strong>{b.place && !b.meet_url && <><br />{b.place}</>}</p>
-            {b.meet_url && b.status === "booked" && <p>Join with Google Meet: <a href={b.meet_url}>{b.meet_url}</a></p>}
+            {b.meet_url && b.status === "booked" && <p>Join with {b.place}: <a href={b.meet_url}>{b.meet_url}</a></p>}
             {open && <p className="meta">{invited ? `A calendar invitation is on its way to ${b.email}.` : "Save this page's address. It's how you change or cancel your appointment."}</p>}
             {open && step === "cancel" ? (
               <div className="row"><span>Cancel this appointment?</span><form action={cancelTime.bind(null, token)}><button className="btn pri">Yes, cancel it</button></form><Link className="btn" href={here}>Keep it</Link></div>

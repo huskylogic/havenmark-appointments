@@ -2,14 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { cancel, newToken, putOnCalendar } from "@/lib/booking";
-import { cleanQuestions, readHours } from "@/lib/forms";
+import { arrange, cancel, newToken } from "@/lib/booking";
+import { cleanQuestions, isEmail, readHours } from "@/lib/forms";
 import { disconnect, getConnection, listCalendars } from "@/lib/google";
 import { SAMPLES } from "@/lib/samples";
 import { getSession } from "@/lib/session";
 import { MIN, dayKey, isTimeZone, openSlots, type Span } from "@/lib/slots";
 import { adminClient } from "@/lib/supabase/admin";
-import { ACCENTS, type Booking } from "@/lib/types";
+import { ACCENTS, canRetry, type Booking, type Video } from "@/lib/types";
+import { disconnectZoom, getZoom } from "@/lib/zoom";
 
 export type Saved = { ok?: string; error?: string };
 const done = (ok: string): Saved => {
@@ -40,11 +41,11 @@ export async function cancelBooking(_: Saved, fd: FormData): Promise<Saved> {
 }
 export async function retrySync(_: Saved, fd: FormData): Promise<Saved> {
   const b = await ownBooking(str(fd, "id"));
-  if (!b || b.google_event_id || b.status !== "booked") return fail("Nothing to send.");
+  if (!b || b.status !== "booked" || !canRetry(b.sync_error)) return fail("Nothing to redo.");
   const { supabase } = await getSession();
-  const { data: s } = b.service_id ? await supabase.from("services").select("meet").eq("id", b.service_id).maybeSingle() : { data: null };
-  await putOnCalendar(adminClient(), b, !!s?.meet);
-  return done("Sent to Google Calendar.");
+  const { data: s } = b.service_id ? await supabase.from("services").select("video").eq("id", b.service_id).maybeSingle() : { data: null };
+  await arrange(adminClient(), b, (s?.video as Video) ?? "none");
+  return done("Tried again.");
 }
 
 export async function saveService(_: Saved, fd: FormData): Promise<Saved> {
@@ -58,7 +59,7 @@ export async function saveService(_: Saved, fd: FormData): Promise<Saved> {
   } catch {}
   const questions = cleanQuestions(raw);
   if (Array.isArray(raw) && questions.length !== raw.length) return fail("Every question needs wording, and every “Pick one” question needs choices.");
-  const row = { name, description: str(fd, "description", 300), minutes: int(fd, "minutes", 5, 480), place: str(fd, "place"), meet: fd.get("meet") === "on", questions };
+  const row = { name, description: str(fd, "description", 300), minutes: int(fd, "minutes", 5, 480), place: str(fd, "place"), video: ["meet", "zoom"].includes(str(fd, "video")) ? str(fd, "video") : "none", questions };
   if (id) {
     const { error } = await supabase.from("services").update(row).eq("id", id);
     return error ? fail(error.message) : done("Saved.");
@@ -126,6 +127,22 @@ export async function disconnectGoogle(): Promise<Saved> {
   const c = await getConnection(admin, workspaceId);
   if (c) await disconnect(admin, c);
   return done("Google Calendar disconnected. Events already there were left alone.");
+}
+
+export async function disconnectZoomAction(): Promise<Saved> {
+  const { workspaceId } = await getSession();
+  const admin = adminClient();
+  const z = await getZoom(admin, workspaceId);
+  if (z) await disconnectZoom(admin, z);
+  return done("Zoom disconnected. Meetings already made were left alone.");
+}
+
+export async function saveReminders(_: Saved, fd: FormData): Promise<Saved> {
+  const { supabase, workspaceId } = await getSession();
+  const reply_to = str(fd, "reply_to", 254).toLowerCase();
+  if (!isEmail(reply_to)) return fail("Add the email address that clients' replies should go to.");
+  const { error } = await supabase.from("booking_pages").update({ remind_day: fd.get("remind_day") === "on", remind_hour: fd.get("remind_hour") === "on", reply_to }).eq("workspace_id", workspaceId);
+  return error ? fail(error.message) : done("Saved.");
 }
 
 /** Fills a demo login with a made-up business. Refuses when the account has real bookings or a calendar. */

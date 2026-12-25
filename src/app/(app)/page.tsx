@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { ActionButton, CopyLink } from "@/components/save-form";
-import { getConnection, pullChanges } from "@/lib/google";
+import { getConnection } from "@/lib/google";
+import { syncFromGoogle } from "@/lib/booking";
 import { getSession } from "@/lib/session";
 import { siteUrl } from "@/lib/site";
 import { dayKey } from "@/lib/slots";
 import { adminClient } from "@/lib/supabase/admin";
-import type { Booking } from "@/lib/types";
+import { canRetry, type Booking } from "@/lib/types";
 import { dateOf, timeOf } from "@/lib/when";
 import { cancelBooking, retrySync } from "./actions";
 
@@ -18,7 +19,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   if (c?.last_error) trouble = c.last_error;
   else if (c?.two_way) {
     try {
-      await pullChanges(admin, c);
+      await syncFromGoogle(admin, c);
     } catch {
       trouble = "Couldn't check Google Calendar just now. If this stays, open Integrations and connect again.";
     }
@@ -57,8 +58,9 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                       {!past && <ActionButton action={cancelBooking} id={b.id} label="Cancel booking" ask={`Cancel ${b.name}?`} />}
                     </div>
                     <span><strong>{b.name}</strong>, {b.service_name}</span>
-                    <span className="meta"><a href={`mailto:${b.email}`}>{b.email}</a>{b.meet_url ? <>, <a href={b.meet_url}>Google Meet</a></> : b.place && `, ${b.place}`}{!past && <>, <a href={`/manage/${b.manage_token}?do=move`}>reschedule</a></>}</span>
-                    {b.sync_error && <span className="row"><span className="err">{b.sync_error}</span>{!b.google_event_id && b.status === "booked" && <ActionButton action={retrySync} id={b.id} label="Try again" />}</span>}
+                    <span className="meta"><a href={`mailto:${b.email}`}>{b.email}</a>{b.meet_url ? <>, <a href={b.meet_url}>{b.place}</a></> : b.place && `, ${b.place}`}{!past && <>, <a href={`/manage/${b.manage_token}?do=move`}>reschedule</a></>}</span>
+                    {b.sync_error && <span className="row"><span className="err">{b.sync_error}</span>{canRetry(b.sync_error) && b.status === "booked" && <ActionButton action={retrySync} id={b.id} label="Try again" />}</span>}
+                    {b.reminder_error && <span className="err">{b.reminder_error}</span>}
                     {b.answers.some((a) => a.value) && <dl>{b.answers.filter((a) => a.value).map((a) => <div key={a.label} style={{ display: "contents" }}><dt>{a.label}</dt><dd>{a.value}</dd></div>)}</dl>}
                   </article>
                 ))}

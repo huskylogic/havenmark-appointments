@@ -2,15 +2,16 @@
 
 import { useState } from "react";
 import { deleteService, saveService } from "@/app/(app)/actions";
-import type { Question, QuestionKind, Service } from "@/lib/types";
+import type { Question, QuestionKind, Service, Video } from "@/lib/types";
 import { lengthOf } from "@/lib/when";
 import { ActionButton, SaveForm } from "./save-form";
 
 const KINDS: [QuestionKind, string][] = [["short", "Short answer"], ["long", "Long answer"], ["choice", "Pick one"], ["yesno", "Yes or no"]];
 const LENGTHS = [15, 20, 30, 45, 60, 90, 120, 180, 240];
 
-export default function ServiceForm({ service: s, google }: { service?: Service; google: boolean }) {
+export default function ServiceForm({ service: s, meet, zoom }: { service?: Service; meet: boolean; zoom: boolean }) {
   const [qs, setQs] = useState<Question[]>(s?.questions ?? []);
+  const [video, setVideo] = useState<Video>(s?.video ?? "none");
   const set = (i: number, patch: Partial<Question>) => setQs(qs.map((q, j) => (j === i ? { ...q, ...patch } : q)));
   const lengths = s && !LENGTHS.includes(s.minutes) ? [...LENGTHS, s.minutes].sort((a, b) => a - b) : LENGTHS;
   return (
@@ -21,10 +22,18 @@ export default function ServiceForm({ service: s, google }: { service?: Service;
         <div className="grid">
           <label>Service name<input name="name" required maxLength={120} defaultValue={s?.name} /></label>
           <label>Length<select name="minutes" defaultValue={s?.minutes ?? 30}>{lengths.map((n) => <option key={n} value={n}>{lengthOf(n)}</option>)}</select></label>
-          <label>Where<input name="place" maxLength={200} defaultValue={s?.place ?? "Phone"} /></label>
+          <label>
+            How you meet
+            <select name="video" value={video} onChange={(e) => setVideo(e.target.value as Video)}>
+              <option value="none">Phone or in person</option>
+              {(meet || s?.video === "meet") && <option value="meet">Google Meet</option>}
+              {(zoom || s?.video === "zoom") && <option value="zoom">Zoom</option>}
+            </select>
+          </label>
+          <label style={video === "none" ? undefined : { display: "none" }}>Where<input name="place" maxLength={200} defaultValue={s?.place ?? "Phone"} /></label>
           <label>Short description<input name="description" maxLength={300} defaultValue={s?.description} /></label>
         </div>
-        {google && <label className="c"><input type="checkbox" name="meet" defaultChecked={s?.meet} />Make a Google Meet link for each booking</label>}
+        {video !== "none" ? <p className="meta">Every booking gets its own link.</p> : !meet && !zoom && <p className="meta">To offer video calls, connect Google Calendar or Zoom in Integrations.</p>}
         <div>
           <h3 style={{ paddingBottom: 8 }}>Questions to ask</h3>
           {qs.map((q, i) => (

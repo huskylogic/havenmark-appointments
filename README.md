@@ -11,7 +11,7 @@ Accounts can't see each other's data.
 
 ## Put it online
 
-1. **Supabase:** make a project and run `supabase/migrations/0001_init.sql` in the SQL editor. Under Authentication, turn off "Confirm email".
+1. **Supabase:** make a project and run the files in `supabase/migrations` in order in the SQL editor (check the site address in `0004`). Under Authentication, turn off "Confirm email".
 2. **Vercel:** import this repository and add the values listed in `.env.example`. Make `TOKEN_KEY` with `openssl rand -base64 32` and keep a copy. If it changes, Google has to be connected again.
 3. Create your account and the demo account in the app. Then turn off "Allow new users to sign up" in Supabase, so strangers can't make accounts.
 
@@ -24,12 +24,25 @@ Accounts can't see each other's data.
 
 Before customers outside your Workspace can connect, the audience has to be **External** and the app has to pass Google's verification.
 
+## Email reminders
+
+1. In Resend, add your domain and the DNS records it shows.
+2. Make an API key that can only send email. Put it in Vercel as `RESEND_API_KEY`, with `EMAIL_FROM` set to an address at that domain.
+3. The timer in `0004_reminder_timer.sql` asks the site every five minutes to send what is due.
+
+## Zoom
+
+1. In the Zoom App Marketplace, make a **General app** that is **user-managed**.
+2. Redirect address: `https://booking.havenmarksoftware.com/connect/zoom/callback`
+3. Scopes: `meeting:write:meeting`, `meeting:update:meeting`, `meeting:delete:meeting`, `user:read:user`
+4. Put the client ID and secret in Vercel. Until Zoom reviews the app, only people on your own Zoom account can connect.
+
 ## Good to know
 
 - If Google can't be reached, the booking page shows no times, so nobody books over something it couldn't see.
 - Changes you make in Google Calendar are picked up when you open the Bookings page.
-- Without Google connected, clients get no email. They see a page with their details and a private link to change or cancel.
-- The Google sign-in is encrypted before it is saved.
+- Without Google connected, clients get no confirmation email. They see a page with their details and a private link to change or cancel.
+- The Google and Zoom sign-ins are encrypted before they are saved.
 
 ## Work on it
 

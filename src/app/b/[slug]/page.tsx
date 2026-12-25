@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import BookFlow from "@/components/book-flow";
 import { availability } from "@/lib/booking";
 import { adminClient } from "@/lib/supabase/admin";
-import type { BookingPage, Service } from "@/lib/types";
+import { placeOf, type BookingPage, type Service } from "@/lib/types";
 import { lengthOf } from "@/lib/when";
 import { bookTime } from "./actions";
 
@@ -34,12 +34,12 @@ export default async function PublicPage({ params, searchParams }: Props) {
             key={service.id}
             slots={slots}
             businessTz={page.tz}
-            service={{ name: service.name, minutes: service.minutes, place: service.meet ? "Google Meet" : service.place, questions: service.questions }}
+            service={{ name: service.name, minutes: service.minutes, place: placeOf(service), questions: service.questions }}
             action={bookTime.bind(null, slug, service.id)}
             side={services.map((x) => (
               <Link key={x.id} href={`/b/${slug}?s=${x.id}`} scroll={false} className={x.id === service.id ? "on" : undefined} aria-current={x.id === service.id ? "true" : undefined}>
                 <b>{x.name}</b>
-                <span className="meta">{[lengthOf(x.minutes), x.meet ? "Google Meet" : x.place].filter(Boolean).join(", ")}</span>
+                <span className="meta">{[lengthOf(x.minutes), placeOf(x)].filter(Boolean).join(", ")}</span>
                 {x.description && <span className="meta">{x.description}</span>}
               </Link>
             ))}

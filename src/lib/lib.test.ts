@@ -4,6 +4,8 @@ import { cleanQuestions, csvCell, isEmail, readAnswers, readHours } from "./form
 import { open, seal } from "./secret-box.ts";
 import { MIN, dayKey, openSlots, toUtc, without, type Rules } from "./slots.ts";
 
+import { dueReminder, reminderEmail, senderName } from "./reminders.ts";
+
 const NY = "America/New_York";
 const rules = (o: Partial<Rules> = {}): Rules => ({ tz: NY, hours: Array(7).fill({ on: true, from: "09:00", to: "11:00" }), buffer_min: 15, notice_hours: 0, ahead_days: 3, max_per_day: 0, days_off: [], ...o });
 const now = Date.parse("2027-03-12T05:00Z");
@@ -50,4 +52,26 @@ test("sign-ins are sealed to one workspace", () => {
   assert.ok(!s.includes("token"));
   assert.equal(open(s, "ws1"), "token");
   assert.throws(() => open(s, "ws2"));
+});
+
+test("reminders go out a day and an hour before, once, and not for last-minute bookings", () => {
+  const start = Date.parse("2027-03-12T15:00Z");
+  const b = (picked: string) => ({ starts_at: new Date(start).toISOString(), scheduled_at: picked, reminded_day_at: null as string | null, reminded_hour_at: null as string | null });
+  const due = (hoursLeft: number, x: ReturnType<typeof b>, r = { remind_day: true, remind_hour: true }) => dueReminder(x, r, start - hoursLeft * 3600_000)?.kind ?? null;
+  const early = b("2027-03-01T00:00Z");
+  assert.deepEqual([25, 24, 23.9, 3, 1.5, 1, 0.5, 0.05, -1].map((h) => due(h, early)), [null, "day", "day", "day", null, "hour", "hour", null, null]);
+  assert.equal(due(23.9, { ...early, reminded_day_at: "x" }), null);
+  assert.equal(due(1, { ...early, reminded_hour_at: "x" }), null);
+  assert.equal(due(23, early, { remind_day: false, remind_hour: true }), null);
+  assert.equal(due(1, early, { remind_day: true, remind_hour: false }), null);
+  assert.equal(due(5, b("2027-03-12T09:00Z")), null); // picked 6 hours ahead: no day reminder
+  assert.equal(due(1, b("2027-03-12T09:00Z")), "hour");
+  assert.equal(due(0.6, b("2027-03-12T14:20Z")), null); // picked 40 minutes ahead
+});
+test("reminder emails can't be used to smuggle in links or headers", () => {
+  const v = { title: "A <b>Co", accent: "#0F3A6B", name: "http://bad.example x", service: "Call <i>", when: "Friday", where: "Phone", link: null, manage: "https://x.example/m", kind: "day" as const };
+  const m = reminderEmail(v);
+  assert.ok(m.text.startsWith("Hello,") && !m.html.includes("bad.example") && !m.html.includes("<i>") && !m.html.includes("<b>Co"));
+  assert.ok(reminderEmail({ ...v, name: "Zoë O'Neil" }).text.startsWith("Hi Zoë,"));
+  assert.equal(senderName('Evil" <a@b.c>\r\nBcc: x'), "Evil a b.c Bcc x");
 });

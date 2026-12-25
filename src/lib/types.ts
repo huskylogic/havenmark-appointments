@@ -16,7 +16,13 @@ export type BookingPage = {
   ahead_days: number;
   max_per_day: number;
   days_off: string[];
+  remind_day: boolean;
+  remind_hour: boolean;
+  reply_to: string;
 };
+
+export type Video = "none" | "meet" | "zoom";
+export const placeOf = (s: { video: Video; place: string }) => (s.video === "zoom" ? "Zoom" : s.video === "meet" ? "Google Meet" : s.place);
 
 export type Service = {
   id: string;
@@ -25,7 +31,7 @@ export type Service = {
   description: string;
   minutes: number;
   place: string;
-  meet: boolean;
+  video: Video;
   questions: Question[];
   position: number;
 };
@@ -47,9 +53,17 @@ export type Booking = {
   google_event_id: string | null;
   google_calendar_id: string | null;
   meet_url: string | null;
+  zoom_meeting_id: string | null;
+  scheduled_at: string;
+  reminded_day_at: string | null;
+  reminded_hour_at: string | null;
+  reminder_error: string | null;
   sync_error: string | null;
   is_sample: boolean;
 };
+
+/** Notes the owner can fix with "Try again", as opposed to by hand. */
+export const canRetry = (note: string | null) => !!note && !/still has|overlaps/.test(note);
 
 export type GoogleConnection = {
   workspace_id: string;
@@ -65,6 +79,8 @@ export type GoogleConnection = {
   last_error: string | null;
   synced_at: string | null;
 };
+
+export type ZoomConnection = Pick<GoogleConnection, "workspace_id" | "account_email" | "access_token" | "refresh_token" | "expires_at" | "last_error">;
 
 /** Every accent is dark enough for white text on top. */
 export const ACCENTS = ["#0F3A6B", "#0B5F6B", "#1D5B3A", "#5B2A86", "#8A1F4B", "#9A3412", "#7A4A00", "#24292E"];

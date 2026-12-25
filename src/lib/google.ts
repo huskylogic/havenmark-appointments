@@ -147,14 +147,20 @@ export async function busyTimes(admin: SupabaseClient, c: GoogleConnection, from
 const cal = (id: string) => `/calendars/${encodeURIComponent(id)}/events`;
 const notify = (c: GoogleConnection) => `sendUpdates=${c.invite_client ? "all" : "none"}`;
 
+function details(c: GoogleConnection, b: Booking, site: string) {
+  const answers = c.include_answers ? b.answers.filter((a) => a.value).map((a) => `${a.label}\n${a.value}`).join("\n\n") : "";
+  return {
+    // Google shows descriptions as HTML, so what a visitor typed is escaped first.
+    description: [b.meet_url && `Join: ${b.meet_url}`, answers, `Reschedule or cancel: ${site}/manage/${b.manage_token}`].filter(Boolean).join("\n\n").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+    location: b.meet_url || b.place || undefined,
+  };
+}
 /** Puts a booking on the calendar. With invitations on, Google emails the client for us. */
 export async function addEvent(admin: SupabaseClient, c: GoogleConnection, b: Booking, meet: boolean, site: string) {
-  const answers = c.include_answers ? b.answers.filter((a) => a.value).map((a) => `${a.label}\n${a.value}`).join("\n\n") : "";
   const ev = await call<{ id: string; hangoutLink?: string }>(admin, c, "POST", `${cal(c.add_to_calendar)}?${notify(c)}&conferenceDataVersion=1`, {
     summary: `${b.service_name}: ${b.name}`,
-    // Google shows descriptions as HTML, so what a visitor typed is escaped first.
-    description: [answers, `Reschedule or cancel: ${site}/manage/${b.manage_token}`].filter(Boolean).join("\n\n").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
-    location: meet ? undefined : b.place || undefined,
+    ...details(c, b, site),
+    ...(meet ? { location: undefined } : {}),
     start: { dateTime: b.starts_at },
     end: { dateTime: b.ends_at },
     attendees: c.invite_client ? [{ email: b.email, displayName: b.name }] : undefined,
@@ -162,7 +168,11 @@ export async function addEvent(admin: SupabaseClient, c: GoogleConnection, b: Bo
     extendedProperties: { private: { havenmark: b.workspace_id } },
     ...(meet ? { conferenceData: { createRequest: { requestId: b.id, conferenceSolutionKey: { type: "hangoutsMeet" } } } } : {}),
   });
-  return { google_event_id: ev.id, google_calendar_id: c.add_to_calendar, meet_url: ev.hangoutLink ?? null, sync_error: null };
+  return { google_event_id: ev.id, google_calendar_id: c.add_to_calendar, ...(ev.hangoutLink ? { meet_url: ev.hangoutLink } : {}) };
+}
+/** Adds a video link that came after the event was made. */
+export async function updateEvent(admin: SupabaseClient, c: GoogleConnection, b: Booking, site: string) {
+  await call(admin, c, "PATCH", `${cal(b.google_calendar_id!)}/${encodeURIComponent(b.google_event_id!)}?${notify(c)}`, details(c, b, site));
 }
 export async function moveEvent(admin: SupabaseClient, c: GoogleConnection, b: Booking) {
   await call(admin, c, "PATCH", `${cal(b.google_calendar_id!)}/${encodeURIComponent(b.google_event_id!)}?${notify(c)}`, { start: { dateTime: b.starts_at }, end: { dateTime: b.ends_at } });
@@ -175,10 +185,14 @@ export async function removeEvent(admin: SupabaseClient, c: GoogleConnection, b:
   }
 }
 
-/** Two-way sync: picks up bookings the owner moved or deleted in Google Calendar itself. */
+/** What a new time resets: reminders go out again for it. */
+export const newTime = () => ({ scheduled_at: new Date().toISOString(), reminded_day_at: null, reminded_hour_at: null, reminder_error: null });
+
+/** Two-way sync: picks up bookings the owner moved or deleted in Google Calendar itself, and returns them. */
 export async function pullChanges(admin: SupabaseClient, c: GoogleConnection) {
   const { data } = await admin.from("bookings").select("*").eq("workspace_id", c.workspace_id).eq("status", "booked").gt("ends_at", new Date().toISOString());
   const ours = new Map(((data ?? []) as Booking[]).filter((b) => b.google_event_id).map((b) => [b.google_event_id!, b]));
+  const changed: Booking[] = [];
   if (ours.size) {
     type Ev = { id: string; status?: string; start?: { dateTime?: string }; end?: { dateTime?: string } };
     for (const id of new Set([...ours.values()].map((b) => b.google_calendar_id!))) {
@@ -190,10 +204,14 @@ export async function pullChanges(admin: SupabaseClient, c: GoogleConnection) {
           const b = ours.get(e.id);
           if (!b) continue;
           const save = (patch: Partial<Booking>) => admin.from("bookings").update(patch).eq("id", b.id).eq("workspace_id", c.workspace_id);
-          if (e.status === "cancelled") await save({ status: "cancelled" });
-          else if (e.start?.dateTime && e.end?.dateTime && (Date.parse(e.start.dateTime) !== Date.parse(b.starts_at) || Date.parse(e.end.dateTime) !== Date.parse(b.ends_at))) {
-            const { error } = await save({ starts_at: new Date(e.start.dateTime).toISOString(), ends_at: new Date(e.end.dateTime).toISOString(), sync_error: null });
+          if (e.status === "cancelled") {
+            await save({ status: "cancelled" });
+            changed.push({ ...b, status: "cancelled" });
+          } else if (e.start?.dateTime && e.end?.dateTime && (Date.parse(e.start.dateTime) !== Date.parse(b.starts_at) || Date.parse(e.end.dateTime) !== Date.parse(b.ends_at))) {
+            const next = { starts_at: new Date(e.start.dateTime).toISOString(), ends_at: new Date(e.end.dateTime).toISOString(), sync_error: null, ...newTime() };
+            const { error } = await save(next);
             if (error) await save({ sync_error: "You moved this in Google Calendar to a time that overlaps another booking." });
+            else changed.push({ ...b, ...next });
           }
         }
         page = r.nextPageToken ?? "";
@@ -201,6 +219,7 @@ export async function pullChanges(admin: SupabaseClient, c: GoogleConnection) {
     }
   }
   await admin.from("google_connections").update({ synced_at: new Date().toISOString() }).eq("workspace_id", c.workspace_id);
+  return changed;
 }
 
 export async function disconnect(admin: SupabaseClient, c: GoogleConnection) {

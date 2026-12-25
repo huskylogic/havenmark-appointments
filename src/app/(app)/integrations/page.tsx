@@ -1,9 +1,16 @@
+/* eslint-disable @next/next/no-html-link-for-pages -- the Connect buttons leave the site, so they must be plain links */
 import { ActionButton, SaveForm } from "@/components/save-form";
 import { getConnection, googleEnabled, listCalendars } from "@/lib/google";
 import { getSession } from "@/lib/session";
 import { adminClient } from "@/lib/supabase/admin";
-import { disconnectGoogle, saveGoogle } from "../actions";
+import { getZoom, zoomEnabled } from "@/lib/zoom";
+import { disconnectGoogle, disconnectZoomAction, saveGoogle } from "../actions";
 
+const ZOOM_SAID: Record<string, [ok: boolean, text: string]> = {
+  connected: [true, "Zoom is connected. Choose Zoom for a service in Services and questions."],
+  cancelled: [false, "Zoom wasn't connected, because the request was declined."],
+  failed: [false, "Zoom didn't connect. Please try again."],
+};
 const SAID: Record<string, [ok: boolean, text: string]> = {
   connected: [true, "Google Calendar is connected. Check the options below."],
   cancelled: [false, "Google Calendar wasn't connected, because the request was declined."],
@@ -11,11 +18,13 @@ const SAID: Record<string, [ok: boolean, text: string]> = {
   failed: [false, "Google Calendar didn't connect. Please try again."],
 };
 
-export default async function IntegrationsPage({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
-  const said = SAID[(await searchParams).google ?? ""];
+export default async function IntegrationsPage({ searchParams }: { searchParams: Promise<{ google?: string; zoom?: string }> }) {
+  const q = await searchParams;
+  const said = SAID[q.google ?? ""];
+  const zoomSaid = ZOOM_SAID[q.zoom ?? ""];
   const { workspaceId, isDemo } = await getSession();
   const admin = adminClient();
-  const c = await getConnection(admin, workspaceId);
+  const [c, z] = await Promise.all([getConnection(admin, workspaceId), getZoom(admin, workspaceId)]);
   const calendars = c ? await listCalendars(admin, c).catch(() => null) : null;
   return (
     <>
@@ -52,6 +61,29 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
                   </div>
                 </SaveForm>
               )}
+            </>
+          )}
+        </section>
+
+        <section className="card pad stack" id="zoom">
+          <div className="row sp">
+            <h2>Zoom</h2>
+            {!isDemo && zoomEnabled() && <span className={z && !z.last_error ? "tag on" : "tag"}>{!z ? "Not connected" : z.last_error ? "Needs attention" : "Connected"}</span>}
+          </div>
+          {zoomSaid && <p className={zoomSaid[0] ? "okmsg" : "err"} role="status">{zoomSaid[1]}</p>}
+          {isDemo ? (
+            <p>Demo accounts don&apos;t connect to Zoom.</p>
+          ) : !zoomEnabled() ? (
+            <p>Zoom isn&apos;t available yet. Please check back soon.</p>
+          ) : !z ? (
+            <>
+              <p>Makes a Zoom link for each booking, and keeps the time right if it moves.</p>
+              <div><a className="btn pri" href="/connect/zoom">Connect Zoom</a></div>
+            </>
+          ) : (
+            <>
+              <div className="row sp"><p>Signed in{z.account_email && <> as <strong>{z.account_email}</strong></>}</p><ActionButton action={disconnectZoomAction} label="Disconnect" ask="Disconnect Zoom?" /></div>
+              {z.last_error && <p className="err">{z.last_error} <a href="/connect/zoom">Connect again</a></p>}
             </>
           )}
         </section>
