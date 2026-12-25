@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Booking pages and "change my appointment" links are for people without an account.
-const PUBLIC_PATHS = ["/login", "/auth", "/b", "/manage", "/api/reminders"];
+const PUBLIC_PATHS = ["/login", "/auth", "/b", "/manage", "/api/reminders", "/booking.webmanifest"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

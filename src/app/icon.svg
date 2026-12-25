@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <title>Havenmark mark</title>
-  <rect width="512" height="512" rx="96" fill="#0F3A6B"/>
-  <g fill="none" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round" stroke-linejoin="round">
-    <polyline points="96,270 256,150 416,270"/>
-    <line x1="160" y1="222" x2="160" y2="440"/>
-    <line x1="352" y1="222" x2="352" y2="440"/>
-    <line x1="160" y1="335" x2="352" y2="335"/>
+  <title>Havenmark Appointments</title>
+  <rect width="512" height="512" rx="96" fill="#E0922A"/>
+  <rect x="84" y="112" width="344" height="332" rx="44" fill="#FFFFFF"/>
+  <path fill="#0F3A6B" d="M128,112 H384 A44,44 0 0 1 428,156 V204 H84 V156 A44,44 0 0 1 128,112 Z"/>
+  <g stroke="#0F3A6B" stroke-width="34" stroke-linecap="round"><line x1="172" y1="80" x2="172" y2="140"/><line x1="340" y1="80" x2="340" y2="140"/></g>
+  <g fill="none" stroke="#0F3A6B" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="164,312 256,244 348,312"/>
+    <path d="M202,286 V406 M310,286 V406 M202,350 H310"/>
   </g>
-  <path fill="#E0922A" d="M350,44 Q350,78 384,78 Q350,78 350,112 Q350,78 316,78 Q350,78 350,44 Z"/>
 </svg>

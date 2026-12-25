@@ -1,7 +1,10 @@
 import Nav from "@/components/nav";
 import Wordmark from "@/components/wordmark";
+import { homeScreen } from "@/lib/home-screen";
 import { getSession } from "@/lib/session";
 import { signOut } from "./actions";
+
+export const metadata = homeScreen;
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { email, page, isDemo } = await getSession();

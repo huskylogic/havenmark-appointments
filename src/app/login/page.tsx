@@ -1,8 +1,9 @@
+import { homeScreen } from "@/lib/home-screen";
 import type { Metadata } from "next";
 import LoginForm from "./login-form";
 import Wordmark from "@/components/wordmark";
 
-export const metadata: Metadata = { title: "Sign in · Havenmark Appointments" };
+export const metadata: Metadata = { ...homeScreen, title: "Sign in · Havenmark Appointments" };
 
 export default function LoginPage() {
   return (
