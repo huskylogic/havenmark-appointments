@@ -40,11 +40,11 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
     <>
       <div className="row sp head">
         <h1>{past ? "Past and cancelled" : list.length === 1 ? "1 upcoming booking" : `${list.length} upcoming bookings`}</h1>
-        <div className="row"><Link className="btn" href={past ? "/" : "/?show=past"}>{past ? "Upcoming" : "Past and cancelled"}</Link><a className="btn" href="/bookings.csv">Download CSV</a></div>
+        <div className="row"><Link className="btn pri" href="/add">Add a booking</Link><Link className="btn" href={past ? "/" : "/?show=past"}>{past ? "Upcoming" : "Past and cancelled"}</Link><a className="btn" href="/bookings.csv">Download CSV</a></div>
       </div>
       <div className="stack">
         {trouble && <p className="err" role="alert">{trouble}</p>}
-        {!past && (page.is_open ? <CopyLink url={`${await siteUrl()}/b/${page.slug}`} /> : <p className="card pad">Your booking page is closed, so nobody can book yet. Check your <Link href="/services">services</Link> and <Link href="/hours">hours</Link>, then <Link href="/settings">open it in Settings</Link>.</p>)}
+        {!past && (page.is_open ? <CopyLink url={`${await siteUrl()}/b/${page.slug}`} /> : <p className="card pad">Your booking page is closed to the public. You can still add bookings yourself. To let clients book, check your <Link href="/services">services</Link> and <Link href="/hours">hours</Link>, then <Link href="/settings">open it in Settings</Link>.</p>)}
         <div className="card pad">
           {!list.length && <p>{past ? "Nothing here yet." : "Nothing booked yet. New bookings show up here with the client's answers."}</p>}
           {[...days.values()].map((d) => (

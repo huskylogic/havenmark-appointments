@@ -2,17 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { arrange, cancel, newToken } from "@/lib/booking";
-import { cleanQuestions, isEmail, readHours } from "@/lib/forms";
+import { arrange, bookAsOwner, cancel, newToken } from "@/lib/booking";
+import { cleanQuestions, isEmail, readAnswers, readHours } from "@/lib/forms";
 import { disconnect, getConnection, listCalendars } from "@/lib/google";
 import { SAMPLES } from "@/lib/samples";
 import { getSession } from "@/lib/session";
-import { MIN, dayKey, isTimeZone, openSlots, type Span } from "@/lib/slots";
+import { MIN, dayKey, isTimeZone, minutesOf, openSlots, toUtc, type Span } from "@/lib/slots";
 import { adminClient } from "@/lib/supabase/admin";
-import { ACCENTS, canRetry, type Booking, type Video } from "@/lib/types";
+import { ACCENTS, canRetry, type Booking, type Service, type Video } from "@/lib/types";
 import { disconnectZoom, getZoom } from "@/lib/zoom";
 
-export type Saved = { ok?: string; error?: string };
+export type Saved = { ok?: string; error?: string; warning?: string };
 const done = (ok: string): Saved => {
   revalidatePath("/", "layout");
   return { ok };
@@ -46,6 +46,29 @@ export async function retrySync(_: Saved, fd: FormData): Promise<Saved> {
   const { data: s } = b.service_id ? await supabase.from("services").select("video").eq("id", b.service_id).maybeSingle() : { data: null };
   await arrange(adminClient(), b, (s?.video as Video) ?? "none");
   return done("Tried again.");
+}
+
+export async function addBooking(_: Saved, fd: FormData): Promise<Saved> {
+  const { supabase, page } = await getSession();
+  const { data: service } = await supabase.from("services").select("*").eq("id", str(fd, "service")).maybeSingle<Service>();
+  if (!service) return fail("Pick a service.");
+  const day = str(fd, "day");
+  const time = str(fd, "time");
+  if (!/^\d{4}-\d\d-\d\d$/.test(day) || !/^\d\d:\d\d$/.test(time)) return fail("Pick a date and time.");
+  const at = toUtc(day, minutesOf(time), page.tz);
+  if (at === null || Number.isNaN(at)) return fail("That time doesn't exist on that day. Pick another.");
+  if (at <= Date.now()) return fail("That time has already passed.");
+  const name = str(fd, "name", 120).replace(/\s+/g, " ");
+  const email = str(fd, "email", 254).toLowerCase();
+  if (!name) return fail("Add the client's name.");
+  if (!isEmail(email)) return fail("Check the client's email address.");
+  // The owner may not know every answer yet, so none are required here.
+  const a = readAnswers(service.questions.map((q) => ({ ...q, required: false })), (n) => fd.get(n));
+  if (!a.ok) return fail(a.error);
+  const r = await bookAsOwner(adminClient(), page, service, { at, name, email, tz: page.tz, answers: a.answers }, fd.get("anyway") === "on");
+  if (!r.ok) return { error: r.error, warning: r.warning };
+  revalidatePath("/", "layout");
+  redirect("/");
 }
 
 export async function saveService(_: Saved, fd: FormData): Promise<Saved> {

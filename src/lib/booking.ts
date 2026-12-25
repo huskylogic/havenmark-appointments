@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addEvent, busyTimes, getConnection, moveEvent, newTime, pullChanges, removeEvent, updateEvent } from "./google";
 import { MIN, openSlots, without, type Span } from "./slots";
 import { siteUrl } from "./site";
+import { timeOf } from "./when";
 import { placeOf, type Booking, type BookingPage, type GoogleConnection, type Service, type Video } from "./types";
 import { addMeeting, getZoom, moveMeeting, removeMeeting } from "./zoom";
 
@@ -30,7 +31,7 @@ export type Outcome = { ok: true; token: string } | { ok: false; error: string; 
 const TAKEN = { ok: false, pick: true, error: "That time was just taken. Please pick another." } as const;
 const DOWN = { ok: false, error: "We can't check the calendar right now. Please try again in a few minutes." } as const;
 
-export async function book(admin: SupabaseClient, page: BookingPage, service: Service, v: { at: number; name: string; email: string; tz: string; answers: Booking["answers"] }): Promise<Outcome> {
+export async function book(admin: SupabaseClient, page: BookingPage, service: Service, v: Details): Promise<Outcome> {
   // Slows down junk bookings. The invitation goes to whatever address was typed, so this matters.
   const ws = page.workspace_id;
   const now = new Date();
@@ -44,8 +45,14 @@ export async function book(admin: SupabaseClient, page: BookingPage, service: Se
   const slots = await availability(admin, page, service.minutes);
   if (!slots) return DOWN;
   if (!slots.includes(v.at)) return TAKEN;
+  return save(admin, page, service, v);
+}
+
+type Details = { at: number; name: string; email: string; tz: string; answers: Booking["answers"] };
+/** Saves the booking, then makes its video link and calendar event. */
+async function save(admin: SupabaseClient, page: BookingPage, service: Service, v: Details): Promise<Outcome> {
   const row = {
-    workspace_id: ws,
+    workspace_id: page.workspace_id,
     service_id: service.id,
     service_name: service.name,
     place: placeOf(service),
@@ -62,6 +69,28 @@ export async function book(admin: SupabaseClient, page: BookingPage, service: Se
   if (error || !data) throw new Error(error?.message ?? "Couldn't save the booking.");
   await arrange(admin, data, service.video);
   return { ok: true, token: data.manage_token };
+}
+
+/**
+ * A booking the owner makes. Hours, notice and days off don't apply, and neither does a closed
+ * page. A clash in Google Calendar is only a warning; a clash with another booking is refused.
+ */
+export async function bookAsOwner(admin: SupabaseClient, page: BookingPage, service: Service, v: Details, anyway: boolean): Promise<{ ok?: true; error?: string; warning?: string }> {
+  const end = v.at + service.minutes * MIN;
+  const { data: clash, error } = await admin.from("bookings").select("name, starts_at").eq("workspace_id", page.workspace_id).eq("status", "booked").lt("starts_at", new Date(end).toISOString()).gt("ends_at", new Date(v.at).toISOString()).limit(1);
+  if (error) throw new Error(error.message);
+  if (clash?.length) return { error: `${clash[0].name} is already booked at ${timeOf(clash[0].starts_at, page.tz)}. Pick another time, or move that booking first.` };
+  if (!anyway) {
+    try {
+      const c = await getConnection(admin, page.workspace_id);
+      const hit = c && (await busyTimes(admin, c, v.at, end)).find((b) => b.start < end && b.end > v.at);
+      if (hit) return { warning: `Your calendar is busy from ${timeOf(hit.start, page.tz)} to ${timeOf(hit.end, page.tz)}.` };
+    } catch {
+      return { warning: "We couldn't check your Google Calendar for conflicts." };
+    }
+  }
+  const r = await save(admin, page, service, v);
+  return r.ok ? { ok: true } : { error: r.error };
 }
 
 /**

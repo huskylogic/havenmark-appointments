@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { post } from "@/lib/post";
 import type { PublicResult, Question } from "@/lib/types";
 import { lengthOf, whenOf } from "@/lib/when";
+import Questions from "./questions";
 import TimePicker, { useVisitorZone } from "./time-picker";
 
 type Props = {
@@ -66,18 +67,7 @@ export default function BookFlow({ slots, businessTz, service: s, url, side }: P
             <label>Your name<input name="name" autoComplete="name" maxLength={120} /></label>
             <label>Email<input name="email" type="email" autoComplete="email" maxLength={254} /></label>
           </div>
-          {s.questions.map((q) => {
-            const name = `q_${q.id}`;
-            const text = <span>{q.label}{!q.required && <span className="meta"> optional</span>}</span>;
-            if (q.kind === "short") return <label key={q.id}>{text}<input name={name} maxLength={300} /></label>;
-            if (q.kind === "long") return <label key={q.id}>{text}<textarea name={name} maxLength={2000} /></label>;
-            return (
-              <fieldset key={q.id}>
-                <legend>{text}</legend>
-                <div className="row" style={{ columnGap: 20 }}>{(q.kind === "yesno" ? ["Yes", "No"] : q.options).map((o) => <label className="c" key={o}><input type="radio" name={name} value={o} />{o}</label>)}</div>
-              </fieldset>
-            );
-          })}
+          <Questions questions={s.questions} />
           <p className="meta">Please don&apos;t include passport, card or medical details here.</p>
           {state.error && !state.pick && <p className="err" role="alert">{state.error}</p>}
           <div className="row">

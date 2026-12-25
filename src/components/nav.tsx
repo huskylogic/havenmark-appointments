@@ -15,7 +15,7 @@ export default function Nav() {
   return (
     <nav className="nav" aria-label="Main">
       {ITEMS.map((i) => {
-        const on = i.href === "/" ? path === "/" : path.startsWith(i.href);
+        const on = i.href === "/" ? path === "/" || path === "/add" : path.startsWith(i.href);
         return (
           <Link key={i.href} href={i.href} className={on ? "on" : undefined} aria-current={on ? "page" : undefined}>
             {i.label}
