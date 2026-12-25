@@ -2,8 +2,8 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { BookState } from "@/app/b/[slug]/actions";
-import type { Question } from "@/lib/types";
+import { post } from "@/lib/post";
+import type { PublicResult, Question } from "@/lib/types";
 import { lengthOf, whenOf } from "@/lib/when";
 import TimePicker, { useVisitorZone } from "./time-picker";
 
@@ -11,18 +11,18 @@ type Props = {
   slots: number[];
   businessTz: string;
   service: { name: string; minutes: number; place: string; questions: Question[] };
-  action: (prev: BookState, fd: FormData) => Promise<BookState>;
+  url: string;
   side: React.ReactNode;
 };
-export default function BookFlow({ slots, businessTz, service: s, action, side }: Props) {
+export default function BookFlow({ slots, businessTz, service: s, url, side }: Props) {
   const own = useVisitorZone(businessTz);
   const [chosen, setTz] = useState<string>();
   const tz = chosen ?? own;
   const [at, setAt] = useState<number>();
   const [choosing, setChoosing] = useState(true);
   const router = useRouter();
-  const [state, run, pending] = useActionState<BookState, FormData>(async (prev, fd) => {
-    const r = await action(prev, fd);
+  const [state, run, pending] = useActionState<PublicResult, FormData>(async (_, fd) => {
+    const r = await post(url, fd);
     if (r.pick) {
       setChoosing(true);
       router.refresh();

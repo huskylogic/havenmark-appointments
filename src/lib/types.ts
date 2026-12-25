@@ -82,5 +82,8 @@ export type GoogleConnection = {
 
 export type ZoomConnection = Pick<GoogleConnection, "workspace_id" | "account_email" | "access_token" | "refresh_token" | "expires_at" | "last_error">;
 
+/** What the public pages get back: a link token when it worked, or what to fix. */
+export type PublicResult = { token?: string; error?: string; field?: string; pick?: boolean };
+
 /** Every accent is dark enough for white text on top. */
 export const ACCENTS = ["#0F3A6B", "#0B5F6B", "#1D5B3A", "#5B2A86", "#8A1F4B", "#9A3412", "#7A4A00", "#24292E"];

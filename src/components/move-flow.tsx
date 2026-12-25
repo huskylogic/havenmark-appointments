@@ -2,18 +2,19 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { BookState } from "@/app/b/[slug]/actions";
+import { post } from "@/lib/post";
+import type { PublicResult } from "@/lib/types";
 import { whenOf } from "@/lib/when";
 import TimePicker, { useVisitorZone } from "./time-picker";
 
-export default function MoveFlow({ slots, businessTz, action }: { slots: number[]; businessTz: string; action: (prev: BookState, fd: FormData) => Promise<BookState> }) {
+export default function MoveFlow({ slots, businessTz, url }: { slots: number[]; businessTz: string; url: string }) {
   const own = useVisitorZone(businessTz);
   const [chosen, setTz] = useState<string>();
   const tz = chosen ?? own;
   const [at, setAt] = useState<number>();
   const router = useRouter();
-  const [state, run, pending] = useActionState<BookState, FormData>(async (prev, fd) => {
-    const r = await action(prev, fd);
+  const [state, run, pending] = useActionState<PublicResult, FormData>(async (_, fd) => {
+    const r = await post(url, fd);
     setAt(undefined);
     if (r.pick) router.refresh();
     return r;

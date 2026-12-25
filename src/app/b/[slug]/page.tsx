@@ -6,7 +6,6 @@ import { availability } from "@/lib/booking";
 import { adminClient } from "@/lib/supabase/admin";
 import { placeOf, type BookingPage, type Service } from "@/lib/types";
 import { lengthOf } from "@/lib/when";
-import { bookTime } from "./actions";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ s?: string }> };
 export const metadata: Metadata = { title: "Book an appointment" };
@@ -35,7 +34,7 @@ export default async function PublicPage({ params, searchParams }: Props) {
             slots={slots}
             businessTz={page.tz}
             service={{ name: service.name, minutes: service.minutes, place: placeOf(service), questions: service.questions }}
-            action={bookTime.bind(null, slug, service.id)}
+            url={`/b/${slug}/book?s=${service.id}`}
             side={services.map((x) => (
               <Link key={x.id} href={`/b/${slug}?s=${x.id}`} scroll={false} className={x.id === service.id ? "on" : undefined} aria-current={x.id === service.id ? "true" : undefined}>
                 <b>{x.name}</b>

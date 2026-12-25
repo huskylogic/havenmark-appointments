@@ -6,7 +6,6 @@ import { availability } from "@/lib/booking";
 import { canChange, findByToken } from "@/lib/find-booking";
 import { getConnection } from "@/lib/google";
 import { whenOf } from "@/lib/when";
-import { cancelTime, moveTime } from "../../b/[slug]/actions";
 
 export const metadata: Metadata = { title: "Your appointment", robots: { index: false, follow: false } };
 
@@ -28,7 +27,7 @@ export default async function ManagePage({ params, searchParams }: { params: Pro
         {slots !== undefined ? (
           <>
             <div className="f stack" style={{ paddingBottom: 0 }}><h2>Pick a new time</h2><p>Your {b.service_name.toLowerCase()} is now {whenOf(b.starts_at, b.visitor_tz)}. <Link href={here}>Keep that time</Link></p></div>
-            {slots ? <MoveFlow slots={slots} businessTz={page.tz} action={moveTime.bind(null, token)} /> : <p className="f">We can&apos;t check the calendar right now. Please try again in a few minutes.</p>}
+            {slots ? <MoveFlow slots={slots} businessTz={page.tz} url={`${here}/move`} /> : <p className="f">We can&apos;t check the calendar right now. Please try again in a few minutes.</p>}
           </>
         ) : (
           <div className="f stack">
@@ -37,7 +36,7 @@ export default async function ManagePage({ params, searchParams }: { params: Pro
             {b.meet_url && b.status === "booked" && <p>Join with {b.place}: <a href={b.meet_url}>{b.meet_url}</a></p>}
             {open && <p className="meta">{invited ? `A calendar invitation is on its way to ${b.email}.` : "Save this page's address. It's how you change or cancel your appointment."}</p>}
             {open && step === "cancel" ? (
-              <div className="row"><span>Cancel this appointment?</span><form action={cancelTime.bind(null, token)}><button className="btn pri">Yes, cancel it</button></form><Link className="btn" href={here}>Keep it</Link></div>
+              <div className="row"><span>Cancel this appointment?</span><form method="post" action={`${here}/cancel`}><button className="btn pri">Yes, cancel it</button></form><Link className="btn" href={here}>Keep it</Link></div>
             ) : open ? (
               <div className="row"><Link className="btn" href={`${here}?do=move`}>Reschedule</Link><Link className="btn" href={`${here}?do=cancel`}>Cancel appointment</Link></div>
             ) : null}

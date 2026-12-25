@@ -1,14 +1,13 @@
-"use server";
-
-import { redirect } from "next/navigation";
+// What the public pages can do. They post to plain addresses, not server actions, so a page
+// that was already open keeps working after an update is published.
+import "server-only";
 import { book, cancel, move } from "@/lib/booking";
 import { canChange, findByToken } from "@/lib/find-booking";
 import { isEmail, readAnswers } from "@/lib/forms";
 import { isTimeZone } from "@/lib/slots";
 import { adminClient } from "@/lib/supabase/admin";
-import type { BookingPage, Service } from "@/lib/types";
+import type { BookingPage, PublicResult, Service } from "@/lib/types";
 
-export type BookState = { error?: string; field?: string; pick?: boolean };
 const WRONG = "Something went wrong on our side. Please try again.";
 
 const zone = (fd: FormData, fallback: string) => {
@@ -16,7 +15,7 @@ const zone = (fd: FormData, fallback: string) => {
   return tz.length < 60 && isTimeZone(tz) ? tz : fallback;
 };
 
-export async function bookTime(slug: string, serviceId: string, _: BookState, fd: FormData): Promise<BookState> {
+export async function bookTime(slug: string, serviceId: string, fd: FormData): Promise<PublicResult> {
   if (fd.get("website")) return { error: WRONG }; // only a bot fills the hidden box
   const name = String(fd.get("name") ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
@@ -37,10 +36,10 @@ export async function bookTime(slug: string, serviceId: string, _: BookState, fd
     return { error: WRONG };
   }
   if (!r.ok) return { error: r.error, pick: r.pick };
-  redirect(`/manage/${r.token}`);
+  return { token: r.token };
 }
 
-export async function moveTime(token: string, _: BookState, fd: FormData): Promise<BookState> {
+export async function moveTime(token: string, fd: FormData): Promise<PublicResult> {
   const f = await findByToken(token);
   if (!f || !canChange(f.booking)) return { error: "This appointment can't be changed anymore." };
   let r;
@@ -52,11 +51,10 @@ export async function moveTime(token: string, _: BookState, fd: FormData): Promi
     return { error: WRONG };
   }
   if (!r.ok) return { error: r.error, pick: r.pick };
-  redirect(`/manage/${token}`);
+  return { token };
 }
 
 export async function cancelTime(token: string) {
   const f = await findByToken(token);
   if (f && canChange(f.booking)) await cancel(f.admin, f.booking);
-  redirect(`/manage/${token}`);
 }
