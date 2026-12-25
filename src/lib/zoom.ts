@@ -82,8 +82,9 @@ async function accessToken(admin: SupabaseClient, z: ZoomConnection) {
 // Zoom wants times without fractions of a second.
 const time = (b: Booking) => ({ start_time: new Date(b.starts_at).toISOString().replace(/\.\d+Z$/, "Z"), duration: Math.round((Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 60_000) });
 
+/** use_pmi is off so clients never share the owner's personal room, even if that is their Zoom default. */
 export async function addMeeting(admin: SupabaseClient, z: ZoomConnection, b: Booking) {
-  const m = await request<{ id: number; join_url: string }>(await accessToken(admin, z), "POST", "/users/me/meetings", { topic: `${b.service_name}: ${b.name}`.slice(0, 200), type: 2, ...time(b), settings: { waiting_room: true, join_before_host: false } });
+  const m = await request<{ id: number; join_url: string }>(await accessToken(admin, z), "POST", "/users/me/meetings", { topic: `${b.service_name}: ${b.name}`.slice(0, 200), type: 2, ...time(b), settings: { use_pmi: false, waiting_room: true, join_before_host: false } });
   return { zoom_meeting_id: String(m.id), meet_url: m.join_url };
 }
 export async function moveMeeting(admin: SupabaseClient, z: ZoomConnection, b: Booking) {
