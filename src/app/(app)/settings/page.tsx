@@ -27,13 +27,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <section className="card pad stack">
           <h2>Booking page</h2>
           <SaveForm action={savePage}>
-            <label className="c"><input type="checkbox" name="is_open" defaultChecked={p.is_open} />Open for booking</label>
+            <label className="c"><input key={String(p.is_open)} type="checkbox" name="is_open" defaultChecked={p.is_open} />Open for booking</label>
             <div className="grid">
               <label>Business name<input name="title" required maxLength={120} defaultValue={p.title} /></label>
               <label>Link<input name="slug" required maxLength={40} defaultValue={p.slug} autoCapitalize="none" spellCheck={false} /><span className="meta">{site.replace(/^https?:\/\//, "")}/b/{p.slug}</span></label>
             </div>
             <label>Welcome message<textarea name="intro" maxLength={600} defaultValue={p.intro} /></label>
-            <fieldset><legend style={{ marginBottom: 8 }}>Color</legend><div className="sw">{ACCENTS.map((a, i) => <input key={a} type="radio" name="accent" value={a} defaultChecked={a === p.accent} aria-label={`Color ${i + 1}`} style={{ background: a }} />)}</div></fieldset>
+            {/* The keys refresh these two when a sample business is loaded. */}
+            <fieldset><legend style={{ marginBottom: 8 }}>Color</legend><div className="sw">{ACCENTS.map((a, i) => <input key={`${a}${a === p.accent}`} type="radio" name="accent" value={a} defaultChecked={a === p.accent} aria-label={`Color ${i + 1}`} style={{ background: a }} />)}</div></fieldset>
           </SaveForm>
         </section>
 
