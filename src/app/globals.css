@@ -54,6 +54,8 @@ form { margin: 0; }
 .foot { margin-top: auto; padding: 0 8px; display: grid; gap: 10px; font-size: 14px; color: #a3adb5; overflow-wrap: anywhere; }
 .foot strong { display: block; color: #fff; }
 main { padding: clamp(18px, 3vw, 38px) clamp(16px, 3.2vw, 44px) 70px; max-width: 1240px; width: 100%; }
+.tag { background: var(--soft); color: var(--mute); border-radius: 6px; padding: 2px 9px; font-weight: 600; font-size: 13px; }
+.tag.on { background: var(--okbg); color: var(--ok); }
 .demo { background: #e0922a; color: #0d0f11; border-radius: 6px; padding: 1px 8px; font-weight: 600; font-size: 13px; }
 .wordmark { display: inline-flex; align-items: center; gap: 10px; }
 .wordmark img { border-radius: 6px; flex: none; }

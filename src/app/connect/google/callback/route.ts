@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       console.error("Google connect failed:", e instanceof Error ? e.message : e);
     }
   }
-  const res = NextResponse.redirect(`${site}/settings?google=${result}`);
+  const res = NextResponse.redirect(`${site}/integrations?google=${result}`);
   res.cookies.delete({ name: "google_state", path: "/connect/google" });
   return res;
 }

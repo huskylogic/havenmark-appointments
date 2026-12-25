@@ -20,7 +20,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
     try {
       await pullChanges(admin, c);
     } catch {
-      trouble = "Couldn't check Google Calendar just now. If this stays, open Settings and connect again.";
+      trouble = "Couldn't check Google Calendar just now. If this stays, open Integrations and connect again.";
     }
   }
   const now = new Date().toISOString();

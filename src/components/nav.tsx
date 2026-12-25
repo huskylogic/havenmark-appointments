@@ -7,6 +7,7 @@ const ITEMS = [
   { href: "/", label: "Bookings" },
   { href: "/services", label: "Services and questions" },
   { href: "/hours", label: "Working hours" },
+  { href: "/integrations", label: "Integrations" },
   { href: "/settings", label: "Settings" },
 ];
 export default function Nav() {

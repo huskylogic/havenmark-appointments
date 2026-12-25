@@ -8,7 +8,7 @@ import { siteUrl } from "@/lib/site";
 export async function GET(request: NextRequest) {
   const { isDemo } = await getSession();
   const site = await siteUrl();
-  if (!googleEnabled() || isDemo) return NextResponse.redirect(`${site}/settings`);
+  if (!googleEnabled() || isDemo) return NextResponse.redirect(`${site}/integrations`);
   const state = randomBytes(24).toString("base64url");
   const res = NextResponse.redirect(authorizeUrl(state, `${site}/connect/google/callback`));
   res.cookies.set("google_state", state, { httpOnly: true, secure: request.nextUrl.protocol === "https:", sameSite: "lax", maxAge: 600, path: "/connect/google" });
