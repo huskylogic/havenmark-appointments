@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import BookFlow from "@/components/book-flow";
+import ServiceList from "@/components/service-list";
 import { availability } from "@/lib/booking";
 import { adminClient } from "@/lib/supabase/admin";
 import { placeOf, type BookingPage, type Service } from "@/lib/types";
-import { lengthOf } from "@/lib/when";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ s?: string }> };
 export const metadata: Metadata = { title: "Book an appointment" };
@@ -35,13 +34,7 @@ export default async function PublicPage({ params, searchParams }: Props) {
             businessTz={page.tz}
             service={{ name: service.name, minutes: service.minutes, place: placeOf(service), questions: service.questions }}
             url={`/b/${slug}/book?s=${service.id}`}
-            side={services.map((x) => (
-              <Link key={x.id} href={`/b/${slug}?s=${x.id}`} scroll={false} className={x.id === service.id ? "on" : undefined} aria-current={x.id === service.id ? "true" : undefined}>
-                <b>{x.name}</b>
-                <span className="meta">{[lengthOf(x.minutes), placeOf(x)].filter(Boolean).join(", ")}</span>
-                {x.description && <span className="meta">{x.description}</span>}
-              </Link>
-            ))}
+            side={<ServiceList services={services} current={service.id} path={`/b/${slug}`} />}
           />
         )}
       </div>

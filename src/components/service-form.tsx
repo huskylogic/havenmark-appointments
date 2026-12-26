@@ -33,9 +33,10 @@ export default function ServiceForm({ service: s, meet, zoom }: { service?: Serv
           <label style={video === "none" ? undefined : { display: "none" }}>Where<input name="place" maxLength={200} defaultValue={s?.place ?? "Phone"} /></label>
           <label>Short description<input name="description" maxLength={300} defaultValue={s?.description} /></label>
         </div>
-        {video !== "none" ? <p className="meta">Every booking gets its own link.</p> : !meet && !zoom && <p className="meta">To offer video calls, connect Google Calendar or Zoom in Integrations.</p>}
+        {video !== "none" ? <p className="meta">Every booking gets its own link.</p> : !meet && !zoom && <p className="meta">To offer video calls, connect Google Calendar in Integrations.</p>}
         <div>
-          <h3 style={{ paddingBottom: 8 }}>Questions to ask</h3>
+          <h3>Questions to ask</h3>
+          <p className="meta" style={{ paddingBottom: 8 }}>Name and email are always asked, so you don&apos;t need to add them.</p>
           {qs.map((q, i) => (
             <div className="q" key={q.id}>
               <input aria-label={`Question ${i + 1}`} maxLength={200} value={q.label} onChange={(e) => set(i, { label: e.target.value })} />

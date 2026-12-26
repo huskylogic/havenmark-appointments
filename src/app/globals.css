@@ -113,9 +113,15 @@ dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .tm button:hover { background: var(--ac); border-color: var(--ac); color: #fff; }
 .btn.go { background: var(--ac); border-color: var(--ac); color: #fff; }
 .f { padding: clamp(18px, 3vw, 34px); max-width: 700px; }
+.other { padding: 0 clamp(16px, 2.4vw, 28px) clamp(16px, 2.4vw, 28px); }
 .trap { position: absolute; left: -9999px; }
 .by { text-align: center; padding: 16px; font-size: 14px; color: var(--mute); }
 
+/* The owner's screen loses the width of the side menu. */
+@media (max-width: 1240px) {
+  .app .bd { display: block; }
+  .app .sv { border: 0; border-bottom: 1px solid var(--line); grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+}
 @media (max-width: 1020px) {
   .bd { display: block; }
   .sv { border: 0; border-bottom: 1px solid var(--line); grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }

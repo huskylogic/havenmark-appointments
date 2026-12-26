@@ -6,10 +6,10 @@ import { adminClient } from "@/lib/supabase/admin";
 
 /** The owner comes back here after they approve or decline. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ service: string }> }) {
-  const { workspaceId, isDemo } = await getSession();
+  const { workspaceId, isDemo, zoom } = await getSession();
   const { service } = await params;
   const site = await siteUrl();
-  const c = connector(service);
+  const c = connector(service, zoom);
   if (!c) return NextResponse.redirect(`${site}/integrations`);
   const q = request.nextUrl.searchParams;
   const saved = request.cookies.get("connect_state")?.value;

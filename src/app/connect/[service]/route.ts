@@ -6,10 +6,10 @@ import { siteUrl } from "@/lib/site";
 
 /** Sends the owner to Google or Zoom to approve the connection. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ service: string }> }) {
-  const { isDemo } = await getSession();
+  const { isDemo, zoom } = await getSession();
   const { service } = await params;
   const site = await siteUrl();
-  const c = connector(service);
+  const c = connector(service, zoom);
   if (!c?.enabled() || isDemo) return NextResponse.redirect(`${site}/integrations`);
   const state = randomBytes(24).toString("base64url");
   const res = NextResponse.redirect(c.authorizeUrl(state, `${site}/connect/${service}/callback`));

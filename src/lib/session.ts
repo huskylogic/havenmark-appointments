@@ -14,9 +14,9 @@ export const getSession = cache(async () => {
   if (!member) throw new Error("This login has no workspace.");
   const workspaceId = member.workspace_id as string;
   const [{ data: ws }, { data: page }] = await Promise.all([
-    supabase.from("workspaces").select("name, is_demo").eq("id", workspaceId).single(),
+    supabase.from("workspaces").select("name, is_demo, zoom").eq("id", workspaceId).single(),
     supabase.from("booking_pages").select("*").eq("workspace_id", workspaceId).single<BookingPage>(),
   ]);
   if (!ws || !page) throw new Error("Couldn't load your workspace.");
-  return { supabase, email: (claims.email as string) ?? "", workspaceId, isDemo: ws.is_demo as boolean, page };
+  return { supabase, email: (claims.email as string) ?? "", workspaceId, isDemo: ws.is_demo as boolean, zoom: ws.zoom as boolean, page };
 });

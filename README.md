@@ -36,6 +36,7 @@ Before customers outside your Workspace can connect, the audience has to be **Ex
 2. Redirect address: `https://booking.havenmarksoftware.com/connect/zoom/callback`
 3. Scopes: `meeting:write:meeting`, `meeting:update:meeting`, `meeting:delete:meeting`, `user:read:user`
 4. Put the client ID and secret in Vercel. Until Zoom reviews the app, only people on your own Zoom account can connect.
+5. Zoom stays hidden unless it is turned on for an account: `update workspaces set zoom = true where id = '...';`
 
 ## Good to know
 

@@ -52,27 +52,32 @@ export async function addBooking(_: Saved, fd: FormData): Promise<Saved> {
   const { supabase, page } = await getSession();
   const { data: service } = await supabase.from("services").select("*").eq("id", str(fd, "service")).maybeSingle<Service>();
   if (!service) return fail("Pick a service.");
-  const day = str(fd, "day");
-  const time = str(fd, "time");
-  if (!/^\d{4}-\d\d-\d\d$/.test(day) || !/^\d\d:\d\d$/.test(time)) return fail("Pick a date and time.");
-  const at = toUtc(day, minutesOf(time), page.tz);
-  if (at === null || Number.isNaN(at)) return fail("That time doesn't exist on that day. Pick another.");
+  // An open time from the calendar, or a date and time the owner typed.
+  let at: number | null = Number(fd.get("at"));
+  if (!at) {
+    const day = str(fd, "day");
+    const time = str(fd, "time");
+    if (!/^\d{4}-\d\d-\d\d$/.test(day) || !/^\d\d:\d\d$/.test(time)) return fail("Pick a date and time.");
+    at = toUtc(day, minutesOf(time), page.tz);
+  }
+  if (at === null || !Number.isSafeInteger(at) || at > Date.now() + 5 * 366 * 86_400_000) return fail("That time doesn't exist on that day. Pick another.");
   if (at <= Date.now()) return fail("That time has already passed.");
   const name = str(fd, "name", 120).replace(/\s+/g, " ");
   const email = str(fd, "email", 254).toLowerCase();
   if (!name) return fail("Add the client's name.");
   if (!isEmail(email)) return fail("Check the client's email address.");
+  const tz = str(fd, "tz", 60);
   // The owner may not know every answer yet, so none are required here.
   const a = readAnswers(service.questions.map((q) => ({ ...q, required: false })), (n) => fd.get(n));
   if (!a.ok) return fail(a.error);
-  const r = await bookAsOwner(adminClient(), page, service, { at, name, email, tz: page.tz, answers: a.answers }, fd.get("anyway") === "on");
+  const r = await bookAsOwner(adminClient(), page, service, { at, name, email, tz: isTimeZone(tz) ? tz : page.tz, answers: a.answers }, fd.get("anyway") === "on");
   if (!r.ok) return { error: r.error, warning: r.warning };
   revalidatePath("/", "layout");
   redirect("/");
 }
 
 export async function saveService(_: Saved, fd: FormData): Promise<Saved> {
-  const { supabase, workspaceId } = await getSession();
+  const { supabase, workspaceId, zoom } = await getSession();
   const id = str(fd, "id");
   const name = str(fd, "name", 120);
   if (!name) return fail("Give the service a name.");
@@ -82,7 +87,7 @@ export async function saveService(_: Saved, fd: FormData): Promise<Saved> {
   } catch {}
   const questions = cleanQuestions(raw);
   if (Array.isArray(raw) && questions.length !== raw.length) return fail("Every question needs wording, and every “Pick one” question needs choices.");
-  const row = { name, description: str(fd, "description", 300), minutes: int(fd, "minutes", 5, 480), place: str(fd, "place"), video: ["meet", "zoom"].includes(str(fd, "video")) ? str(fd, "video") : "none", questions };
+  const row = { name, description: str(fd, "description", 300), minutes: int(fd, "minutes", 5, 480), place: str(fd, "place"), video: (zoom ? ["meet", "zoom"] : ["meet"]).includes(str(fd, "video")) ? str(fd, "video") : "none", questions };
   if (id) {
     const { error } = await supabase.from("services").update(row).eq("id", id);
     return error ? fail(error.message) : done("Saved.");

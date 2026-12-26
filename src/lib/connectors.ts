@@ -6,4 +6,5 @@ const ALL = {
   google: { enabled: googleEnabled, authorizeUrl, connect },
   zoom: { enabled: zoomEnabled, authorizeUrl: zoomAuthorizeUrl, connect: connectZoom },
 };
-export const connector = (name: string) => (Object.hasOwn(ALL, name) ? ALL[name as keyof typeof ALL] : null);
+/** The connection by name, or null when it doesn't exist or this account isn't offered it. */
+export const connector = (name: string, zoom: boolean) => (Object.hasOwn(ALL, name) && (name !== "zoom" || zoom) ? ALL[name as keyof typeof ALL] : null);

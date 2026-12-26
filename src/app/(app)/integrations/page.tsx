@@ -22,7 +22,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
   const q = await searchParams;
   const said = SAID[q.google ?? ""];
   const zoomSaid = ZOOM_SAID[q.zoom ?? ""];
-  const { workspaceId, isDemo } = await getSession();
+  const { workspaceId, isDemo, zoom } = await getSession();
   const admin = adminClient();
   const [c, z] = await Promise.all([getConnection(admin, workspaceId), getZoom(admin, workspaceId)]);
   const calendars = c ? await listCalendars(admin, c).catch(() => null) : null;
@@ -65,7 +65,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
           )}
         </section>
 
-        <section className="card pad stack" id="zoom">
+        {zoom && <section className="card pad stack" id="zoom">
           <div className="row sp">
             <h2>Zoom</h2>
             {!isDemo && zoomEnabled() && <span className={z && !z.last_error ? "tag on" : "tag"}>{!z ? "Not connected" : z.last_error ? "Needs attention" : "Connected"}</span>}
@@ -86,7 +86,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
               {z.last_error && <p className="err">{z.last_error} <a href="/connect/zoom">Connect again</a></p>}
             </>
           )}
-        </section>
+        </section>}
       </div>
     </>
   );
