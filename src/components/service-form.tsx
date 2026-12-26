@@ -7,6 +7,7 @@ import { lengthOf } from "@/lib/when";
 import { ActionButton, SaveForm } from "./save-form";
 
 const KINDS: [QuestionKind, string][] = [["short", "Short answer"], ["long", "Long answer"], ["choice", "Pick one"], ["yesno", "Yes or no"]];
+const TRAVEL = [0, 10, 15, 20, 30, 45, 60, 90, 120];
 const LENGTHS = [15, 20, 30, 45, 60, 90, 120, 180, 240];
 
 export default function ServiceForm({ service: s, meet, zoom }: { service?: Service; meet: boolean; zoom: boolean }) {
@@ -31,8 +32,10 @@ export default function ServiceForm({ service: s, meet, zoom }: { service?: Serv
             </select>
           </label>
           <label style={video === "none" ? undefined : { display: "none" }}>Where<input name="place" maxLength={200} defaultValue={s?.place ?? "Phone"} /></label>
+          <label style={video === "none" ? undefined : { display: "none" }}>Travel time each way<select name="travel_min" defaultValue={s?.travel_min ?? 0}>{TRAVEL.map((n) => <option key={n} value={n}>{n ? lengthOf(n) : "None"}</option>)}</select></label>
           <label>Short description<input name="description" maxLength={300} defaultValue={s?.description} /></label>
         </div>
+        {video === "none" && <p className="meta">Travel time is kept free before and after each of these appointments. Clients don&apos;t see it.</p>}
         {video !== "none" ? <p className="meta">Every booking gets its own link.</p> : !meet && !zoom && <p className="meta">To offer video calls, connect Google Calendar in Integrations.</p>}
         <div>
           <h3>Questions to ask</h3>

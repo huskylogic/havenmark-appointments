@@ -3,7 +3,8 @@
 import type { DayHours } from "./types.ts";
 
 export const MIN = 60_000;
-export type Span = { start: number; end: number };
+/** `travel` is minutes to keep free on both sides, when that is more than the usual gap. */
+export type Span = { start: number; end: number; travel?: number };
 
 const cache = new Map<string, Intl.DateTimeFormat>();
 function formatter(tz: string) {
@@ -62,10 +63,10 @@ export type Rules = {
   days_off: string[];
 };
 
-export function openSlots(o: { minutes: number; rules: Rules; booked: Span[]; busy?: Span[]; now: number }): number[] {
+export function openSlots(o: { minutes: number; travel?: number; rules: Rules; booked: Span[]; busy?: Span[]; now: number }): number[] {
   const { rules: r, now } = o;
   const len = o.minutes * MIN;
-  const gap = r.buffer_min * MIN;
+  const gap = (b: Span) => Math.max(r.buffer_min, o.travel ?? 0, b.travel ?? 0) * MIN;
   const step = o.minutes <= 15 ? 15 : 30;
   const taken = [...o.booked, ...(o.busy ?? [])];
   const perDay = new Map<string, number>();
@@ -83,7 +84,7 @@ export function openSlots(o: { minutes: number; rules: Rules; booked: Span[]; bu
     for (let m = minutesOf(h.from); m + o.minutes <= minutesOf(h.to); m += step) {
       const t = toUtc(day, m, r.tz);
       if (t === null || t < now + r.notice_hours * 60 * MIN) continue;
-      if (taken.some((b) => t - gap < b.end && t + len + gap > b.start)) continue;
+      if (taken.some((b) => t - gap(b) < b.end && t + len + gap(b) > b.start)) continue;
       out.push(t);
     }
   }

@@ -8,15 +8,15 @@ import { timeOf } from "./when";
 import { placeOf, type Booking, type BookingPage, type GoogleConnection, type Service, type Video } from "./types";
 import { addMeeting, getZoom, moveMeeting, removeMeeting } from "./zoom";
 
-const span = (b: { starts_at: string; ends_at: string }): Span => ({ start: Date.parse(b.starts_at), end: Date.parse(b.ends_at) });
+const span = (b: { starts_at: string; ends_at: string; travel_min: number }): Span => ({ start: Date.parse(b.starts_at), end: Date.parse(b.ends_at), travel: b.travel_min });
 export const newToken = () => randomBytes(24).toString("hex");
 
 /** Open times for a service, from working hours, bookings and Google Calendar. Null when Google can't be checked. */
-export async function availability(admin: SupabaseClient, page: BookingPage, minutes: number, moving?: Booking): Promise<number[] | null> {
+export async function availability(admin: SupabaseClient, page: BookingPage, { minutes, travel_min }: Pick<Service, "minutes" | "travel_min">, moving?: Booking): Promise<number[] | null> {
   const now = Date.now();
   const to = now + (page.ahead_days + 2) * 86_400_000;
   const [{ data, error }, busy] = await Promise.all([
-    admin.from("bookings").select("id, starts_at, ends_at").eq("workspace_id", page.workspace_id).eq("status", "booked").gt("ends_at", new Date(now - 86_400_000).toISOString()).limit(1000),
+    admin.from("bookings").select("id, starts_at, ends_at, travel_min").eq("workspace_id", page.workspace_id).eq("status", "booked").gt("ends_at", new Date(now - 86_400_000).toISOString()).limit(1000),
     getConnection(admin, page.workspace_id)
       .then((c) => (c ? busyTimes(admin, c, now, to) : []))
       .catch(() => null),
@@ -24,7 +24,7 @@ export async function availability(admin: SupabaseClient, page: BookingPage, min
   if (error) throw new Error(error.message);
   if (busy === null) return null;
   const booked = (data ?? []).filter((b) => b.id !== moving?.id).map(span);
-  return openSlots({ minutes, rules: page, booked, busy: moving ? without(busy, span(moving)) : busy, now });
+  return openSlots({ minutes, travel: travel_min, rules: page, booked, busy: moving ? without(busy, span(moving)) : busy, now });
 }
 
 export type Outcome = { ok: true; token: string } | { ok: false; error: string; pick?: boolean };
@@ -42,7 +42,7 @@ export async function book(admin: SupabaseClient, page: BookingPage, service: Se
   if ((mine.count ?? 0) >= 3) return { ok: false, error: "You already have three appointments coming up. Please change one of those, or contact us." };
   if ((recent.count ?? 0) >= 20) return { ok: false, error: "We're getting a lot of bookings right now. Please try again in an hour." };
 
-  const slots = await availability(admin, page, service.minutes);
+  const slots = await availability(admin, page, service);
   if (!slots) return DOWN;
   if (!slots.includes(v.at)) return TAKEN;
   return save(admin, page, service, v);
@@ -58,6 +58,7 @@ async function save(admin: SupabaseClient, page: BookingPage, service: Service, 
     place: placeOf(service),
     starts_at: new Date(v.at).toISOString(),
     ends_at: new Date(v.at + service.minutes * MIN).toISOString(),
+    travel_min: service.travel_min,
     name: v.name,
     email: v.email,
     answers: v.answers,
@@ -123,7 +124,7 @@ export async function arrange(admin: SupabaseClient, b: Booking, video: Video) {
 
 export async function move(admin: SupabaseClient, page: BookingPage, b: Booking, at: number): Promise<Outcome> {
   const length = Date.parse(b.ends_at) - Date.parse(b.starts_at);
-  const slots = await availability(admin, page, length / MIN, b);
+  const slots = await availability(admin, page, { minutes: length / MIN, travel_min: b.travel_min }, b);
   if (!slots) return DOWN;
   if (!slots.includes(at)) return TAKEN;
   const next = { starts_at: new Date(at).toISOString(), ends_at: new Date(at + length).toISOString(), ...newTime() };

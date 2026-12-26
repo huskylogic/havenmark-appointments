@@ -87,7 +87,8 @@ export async function saveService(_: Saved, fd: FormData): Promise<Saved> {
   } catch {}
   const questions = cleanQuestions(raw);
   if (Array.isArray(raw) && questions.length !== raw.length) return fail("Every question needs wording, and every “Pick one” question needs choices.");
-  const row = { name, description: str(fd, "description", 300), minutes: int(fd, "minutes", 5, 480), place: str(fd, "place"), video: (zoom ? ["meet", "zoom"] : ["meet"]).includes(str(fd, "video")) ? str(fd, "video") : "none", questions };
+  const video = (zoom ? ["meet", "zoom"] : ["meet"]).includes(str(fd, "video")) ? str(fd, "video") : "none";
+  const row = { name, description: str(fd, "description", 300), minutes: int(fd, "minutes", 5, 480), travel_min: video === "none" ? int(fd, "travel_min", 0, 240) : 0, place: str(fd, "place"), video, questions };
   if (id) {
     const { error } = await supabase.from("services").update(row).eq("id", id);
     return error ? fail(error.message) : done("Saved.");

@@ -17,7 +17,7 @@ export default async function ManagePage({ params, searchParams }: { params: Pro
   const { admin, booking: b, page } = f;
   const here = `/manage/${token}`;
   const open = canChange(b);
-  const slots = open && step === "move" ? await availability(admin, page, (Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 60_000, b) : undefined;
+  const slots = open && step === "move" ? await availability(admin, page, { minutes: (Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 60_000, travel_min: b.travel_min }, b) : undefined;
   // Only promise an email when Google really sent one.
   const invited = !!b.google_event_id && !!(await getConnection(admin, b.workspace_id).catch(() => null))?.invite_client;
   return (

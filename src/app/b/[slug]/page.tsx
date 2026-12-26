@@ -18,7 +18,7 @@ export default async function PublicPage({ params, searchParams }: Props) {
   const { data } = page.is_open ? await admin.from("services").select("*").eq("workspace_id", page.workspace_id).order("position") : { data: [] };
   const services = (data ?? []) as Service[];
   const service = services.find((x) => x.id === s) ?? services[0];
-  const slots = service ? await availability(admin, page, service.minutes) : null;
+  const slots = service ? await availability(admin, page, service) : null;
   return (
     <div className="public">
       <div className="pg" style={{ "--ac": page.accent } as React.CSSProperties}>

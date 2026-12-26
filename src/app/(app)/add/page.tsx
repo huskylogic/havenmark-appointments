@@ -15,7 +15,7 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
   const services = data as Service[];
   const service = services.find((x) => x.id === s) ?? services[0];
   // The notice period is for clients. The owner can book someone in for later today.
-  const slots = service ? await availability(adminClient(), { ...page, notice_hours: 0 }, service.minutes) : null;
+  const slots = service ? await availability(adminClient(), { ...page, notice_hours: 0 }, service) : null;
   return (
     <>
       <div className="row sp head">

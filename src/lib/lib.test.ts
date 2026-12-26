@@ -23,6 +23,15 @@ test("bookings and Google events both block, with the gap around them", () => {
   assert.deepEqual(on("2027-03-12", run({ busy: [at("2027-03-12T14:30Z")] })), ["15:30"]);
   assert.deepEqual(on("2027-03-12", run({ busy: [at("2027-03-12T14:30Z")], rules: rules({ buffer_min: 0 }) })), ["14:00", "15:00", "15:30"]);
 });
+test("travel time replaces a shorter gap, on both sides, for either appointment", () => {
+  const r = rules({ buffer_min: 0 });
+  const b = at("2027-03-12T14:30Z");
+  assert.deepEqual(on("2027-03-12", run({ booked: [b], rules: r })), ["14:00", "15:00", "15:30"]);
+  assert.deepEqual(on("2027-03-12", run({ booked: [{ ...b, travel: 30 }], rules: r })), ["15:30"]); // the visit already booked
+  assert.deepEqual(on("2027-03-12", run({ booked: [b], travel: 30, rules: r })), ["15:30"]); // the visit being booked
+  assert.deepEqual(on("2027-03-12", run({ busy: [b], travel: 30, rules: r })), ["15:30"]); // against Google Calendar
+  assert.deepEqual(on("2027-03-12", run({ booked: [b], travel: 10, rules: rules({ buffer_min: 30 }) })), ["15:30"]); // not added together
+});
 test("days off, notice and daily limit", () => {
   assert.deepEqual(on("2027-03-13", run({ rules: rules({ days_off: ["2027-03-13"] }) })), []);
   assert.deepEqual(on("2027-03-12", run({ rules: rules({ notice_hours: 10 }) })), ["15:00", "15:30"]);

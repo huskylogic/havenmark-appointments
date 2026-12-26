@@ -32,6 +32,7 @@ export type Service = {
   minutes: number;
   place: string;
   video: Video;
+  travel_min: number;
   questions: Question[];
   position: number;
 };
@@ -44,6 +45,7 @@ export type Booking = {
   place: string;
   starts_at: string;
   ends_at: string;
+  travel_min: number;
   name: string;
   email: string;
   answers: { label: string; value: string }[];
